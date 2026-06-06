@@ -4,7 +4,7 @@ using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
-const string BotTokenEnvironmentVariable = "BOT_TOKEN";
+const string botTokenEnvironmentVariable = "BOT_TOKEN";
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
@@ -15,18 +15,18 @@ Log.Logger = new LoggerConfiguration()
 try
 {
     LoadDotEnv();
-    var botToken = Environment.GetEnvironmentVariable(BotTokenEnvironmentVariable);
+    var botToken = Environment.GetEnvironmentVariable(botTokenEnvironmentVariable);
     if (string.IsNullOrWhiteSpace(botToken))
     {
         throw new InvalidOperationException(
-            $"Set {BotTokenEnvironmentVariable} in environment variables or in a local .env file.");
+            $"Set {botTokenEnvironmentVariable} in environment variables or in a local .env file.");
     }
 
     using var cancellationTokenSource = new CancellationTokenSource();
     var bot = new TelegramBotClient(botToken, cancellationToken: cancellationTokenSource.Token);
     var me = await bot.GetMe();
     bot.OnError += OnError;
-    bot.OnMessage += OnMessage;
+    bot.OnMessage += CreateOnMessageHandler(bot);
 
     Log.Information("Bot @{Username} is running. Press Enter to terminate", me.Username);
     Console.ReadLine();
@@ -47,34 +47,37 @@ return;
 // method to handle errors in polling or in your OnMessage/OnUpdate code
 Task OnError(Exception exception, HandleErrorSource source)
 {
-    Log.Error(exception, "Telegram bot error from {Source}", source);
+    Log.Warning(exception, "Telegram bot error from {Source}", source);
     return Task.CompletedTask;
 }
 
-// method that handle messages received by the bot:
-async Task OnMessage(Message msg, UpdateType type)
+TelegramBotClient.OnMessageHandler CreateOnMessageHandler(TelegramBotClient bot)
 {
-    if (msg is null || msg.Text is null)
+    return async (msg, type) =>
     {
-        return;
-    }
-    if (msg.Chat.Type is not (ChatType.Group or ChatType.Supergroup))
-    {
-        return;
-    }
+        if (msg.Text is null)
+        {
+            return;
+        }
 
-    if (msg.Text.Contains("напит", StringComparison.OrdinalIgnoreCase))
-    {
-        Log.Information(
-            "Sending notification response to chat {ChatId} for message {MessageId}",
-            msg.Chat.Id,
-            msg.Id);
+        if (msg.Chat.Type is not (ChatType.Group or ChatType.Supergroup))
+        {
+            return;
+        }
 
-        await bot.SendMessage(
-            msg.Chat,
-            "#вжопунапитки",
-            replyParameters: msg.Id);
-    }
+        if (msg.Text.Contains("напит", StringComparison.OrdinalIgnoreCase))
+        {
+            Log.Information(
+                "Sending notification response to chat {ChatId} for message {MessageId}",
+                msg.Chat.Id,
+                msg.Id);
+
+            await bot.SendMessage(
+                msg.Chat,
+                "#вжопунапитки",
+                replyParameters: msg.Id);
+        }
+    };
 }
 
 static void LoadDotEnv()
