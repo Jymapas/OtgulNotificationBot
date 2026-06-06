@@ -1,7 +1,6 @@
 ﻿using Serilog;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
-using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
 const string botTokenEnvironmentVariable = "BOT_TOKEN";
@@ -44,7 +43,6 @@ finally
 }
 return;
 
-// method to handle errors in polling or in your OnMessage/OnUpdate code
 Task OnError(Exception exception, HandleErrorSource source)
 {
     Log.Warning(exception, "Telegram bot error from {Source}", source);
@@ -53,7 +51,7 @@ Task OnError(Exception exception, HandleErrorSource source)
 
 TelegramBotClient.OnMessageHandler CreateOnMessageHandler(TelegramBotClient bot)
 {
-    return async (msg, type) =>
+    return async (msg, _) =>
     {
         if (msg.Text is null)
         {
