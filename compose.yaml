@@ -1,0 +1,9 @@
+services:
+  bot:
+    build:
+      context: .
+    image: otgul-notification-bot:local
+    container_name: otgul-notification-bot
+    restart: unless-stopped
+    env_file:
+      - ${BOT_ENV_FILE:-.env}

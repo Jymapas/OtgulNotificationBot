@@ -1,0 +1,13 @@
+**/.git
+**/.github
+**/.vs
+**/.vscode
+**/bin
+**/obj
+.env
+.env.*
+Dockerfile
+docker-compose*.yml
+compose*.yaml
+README.md
+task_to_deploy.md

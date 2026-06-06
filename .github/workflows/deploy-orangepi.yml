@@ -1,0 +1,49 @@
+name: Deploy to OrangePi
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types:
+      - labeled
+      - reopened
+      - synchronize
+
+concurrency:
+  group: orangepi-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and restart container
+    runs-on:
+      - self-hosted
+      - orangepi
+    env:
+      BOT_ENV_FILE: /opt/otgul-notification-bot/.env
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        contains(github.event.pull_request.labels.*.name, 'deploy-orangepi')
+      )
+
+    steps:
+      - name: Checkout PR code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Verify Docker Compose
+        run: docker compose version
+
+      - name: Build container
+        run: docker compose build --pull
+
+      - name: Deploy container
+        run: docker compose up -d --remove-orphans
+
+      - name: Show container status
+        run: docker compose ps
+
+      - name: Remove unused images
+        run: docker image prune -f

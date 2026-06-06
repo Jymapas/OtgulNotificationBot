@@ -22,15 +22,25 @@ try
     }
 
     using var cancellationTokenSource = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, eventArgs) =>
+    {
+        eventArgs.Cancel = true;
+        cancellationTokenSource.Cancel();
+    };
+    AppDomain.CurrentDomain.ProcessExit += (_, _) => cancellationTokenSource.Cancel();
+
     var bot = new TelegramBotClient(botToken, cancellationToken: cancellationTokenSource.Token);
     var me = await bot.GetMe();
     bot.OnError += OnError;
     bot.OnMessage += CreateOnMessageHandler(bot);
 
-    Log.Information("Bot @{Username} is running. Press Enter to terminate", me.Username);
-    Console.ReadLine();
-    cancellationTokenSource.Cancel();
+    Log.Information("Bot @{Username} is running", me.Username);
+    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationTokenSource.Token);
     Log.Information("Bot @{Username} stopped", me.Username);
+}
+catch (OperationCanceledException)
+{
+    Log.Information("Bot stopped");
 }
 catch (Exception exception)
 {
